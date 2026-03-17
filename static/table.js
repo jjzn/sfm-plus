@@ -43,7 +43,7 @@ function Table({stop}) {
 	const [stale, setStale] = useState(false);
 
 	useEffect(async () => {
-		const res = await fetch(`http://127.0.0.1:8420/${stop}`);
+		const res = await fetch(`/api/${stop}`);
 		if (!res.ok) {
 			setStatus('(sense dades)');
 			return;

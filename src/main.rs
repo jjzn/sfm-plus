@@ -4,6 +4,8 @@ mod provider_sfm;
 mod provider_emt;
 mod types;
 
+use rocket::fs::FileServer;
+use rocket::http::Status;
 use rocket::serde::json::Json;
 use rocket::fairing::{Fairing, Info, Kind};
 
@@ -31,13 +33,14 @@ async fn info_sfm(code: u8) -> Json<Vec<Trip>> {
 }
 
 #[get("/emt/<code>")]
-fn info_emt(code: u32) -> Json<Result<Vec<Trip>, provider_emt::Error>> {
-    Json(provider_emt::retrieve(code))
+fn info_emt(code: u32) -> Result<Json<Vec<Trip>>, Status> {
+    Ok(provider_emt::retrieve(code).map(Json)?)
 }
 
 #[launch]
 async fn server() -> _ {
     rocket::build()
         .attach(Cors {})
-        .mount("/", routes![info_sfm, info_emt])
+        .mount("/", FileServer::from("static/"))
+        .mount("/api", routes![info_sfm, info_emt])
 }

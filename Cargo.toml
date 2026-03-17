@@ -12,6 +12,7 @@ chrono = "0.4.29"
 rayon = "1.7.0"
 rust_socketio = "0.6.0"
 chrono-tz = "0.10.4"
+thiserror = "2.0.18"
 
 [dev-dependencies]
 pretty_assertions = "1.4.0"
