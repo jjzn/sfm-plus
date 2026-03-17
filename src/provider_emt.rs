@@ -1,18 +1,34 @@
+use std::ops::Deref;
+
 use chrono::{prelude::Local, Duration};
-use regex::Regex;
 use rocket::serde::{Deserialize, Serialize};
 
 use crate::types::*;
 
-const API_BASE_URL: &str = "https://api.mobipalma.mobi/1.2/paradas/";
-const API_TOKEN_URL: &str = "https://www.emtpalma.cat/ca/inici";
+const API_TOKEN_URL: &str = "https://www.emtpalma.cat/maas/api/v1/user/create-user-anonimous";
+
+#[derive(Deserialize)]
+#[serde(crate = "rocket::serde")]
+struct EmtApiToken {
+    bearer_token: String
+}
+
+impl Deref for EmtApiToken {
+    type Target = String;
+
+    fn deref(&self) -> &Self::Target {
+        &self.bearer_token
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(crate = "rocket::serde")]
 struct EmtApiItem {
-    destino: String,
+    code: String,
+    destination: String,
     seconds: u32,
-    llegando: bool,
+    at_stop: bool,
+    arriving: bool,
 
     #[serde(skip)]
     line: String,
@@ -21,14 +37,10 @@ struct EmtApiItem {
 impl From<EmtApiItem> for Trip {
     fn from(val: EmtApiItem) -> Self {
         // TODO: account for time zones!
-        let time = {
-            // assume "arriving" means 0 seconds left
-            let secs = if val.llegando { 0 } else { val.seconds };
-            Local::now().time() + Duration::seconds(secs as i64)
-        };
+        let time = Local::now().time() + Duration::seconds(val.seconds as i64);
 
         Self {
-            headsign: val.destino,
+            headsign: val.destination,
             time: time.into(),
             track: None,
             line: Some(val.line),
@@ -39,15 +51,20 @@ impl From<EmtApiItem> for Trip {
 #[derive(Deserialize)]
 #[serde(crate = "rocket::serde")]
 struct EmtApiRoute {
-    line: String,
-    vh_first: EmtApiItem,
-    vh_second: Option<EmtApiItem>,
+    line_code: String,
+    head: bool,
+    vehicles: Vec<EmtApiItem>
 }
 
-#[derive(Deserialize)]
-#[serde(crate = "rocket::serde")]
-struct EmtApiResponse {
-    estimaciones: Vec<EmtApiRoute>,
+impl EmtApiRoute {
+    fn to_trips(self) -> Vec<Trip> {
+        let line = self.line_code.clone();
+
+        self.vehicles.into_iter().map(|mut item| {
+            item.line = line.clone();
+            item.into()
+        }).collect()
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -88,36 +105,27 @@ impl From<std::io::Error> for Error {
 }
 
 pub fn retrieve(code: u32) -> Result<Vec<Trip>, Error> {
-    let page_text = ureq::get(API_TOKEN_URL).call()?.into_string()?;
+    let token: EmtApiToken = ureq::post(API_TOKEN_URL)
+        .set("Content-Type", "application/json")
+        .send_string(r#"{"userTypeId":1,"languageId":1,"deviceTypeId":1,"tokenDevice":""}"#)?
+        .into_json()?;
 
-    let token_cap = Regex::new(r#"token:"([^"]+)""#)
-        .unwrap()
-        .captures(&page_text)
-        .ok_or(Error::MissingToken)?;
+    // TODO: into_json() fails because the API endpoint returns ill-formated JSON
 
-    let token = &token_cap[1];
+    println!("{}", *token);
 
-    let mut res = vec![];
+    let api_res: Vec<EmtApiRoute> = {
+        let path = format!("https://www.emtpalma.cat/maas/api/v1/agency/stops/{}/timestr", code);
+        let bearer = format!("Bearer {}", *token);
 
-    let api_res: EmtApiResponse = {
-        let path = format!("{}{}", API_BASE_URL, code);
-        let response = ureq::get(&path)
-            .set("Authorization", &format!("Bearer {}", token))
-            .call()?;
-
-        response.into_json()?
+        ureq::get(&path)
+            .set("Authorization", &bearer)
+            .call()?
+            .into_json()?
     };
 
-    for mut route in api_res.estimaciones {
-        route.vh_first.line = route.line.clone();
-        res.push(route.vh_first.into());
+    let mut trips: Vec<Trip> = api_res.into_iter().flat_map(EmtApiRoute::to_trips).collect();
 
-        if let Some(mut item) = route.vh_second {
-            item.line = route.line;
-            res.push(item.into())
-        }
-    }
-
-    res.sort_unstable_by_key(|x: &Trip| x.time);
-    Ok(res)
+    trips.sort_unstable_by_key(|x: &Trip| x.time);
+    Ok(trips)
 }
