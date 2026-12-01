@@ -39,19 +39,19 @@ function Clock({updated, setStale}) {
 
 function Table({stop}) {
 	const [data, setData] = useState([]);
-	const [status, setStatus] = useState('(cap vehicle)');
 	const [stale, setStale] = useState(false);
 
 	useEffect(async () => {
+		setData([]); // Don't show stale data while we're loading
+
 		const res = await fetch(`/api/${stop}`);
 		if (!res.ok) {
-			setStatus('(sense dades)');
+			console.log('no data');
 			return;
 		}
 
 		const json = await res.json();
 		setData(json);
-		setStatus(json.length ? 'ok' : '(cap vehicle)');
 	}, [stop, stale]);
 
 	const rows = data.map(({headsign, time, track, line}) => html`
@@ -61,29 +61,18 @@ function Table({stop}) {
 			<td>${track || ''} ${line || ''}</td>
 		</tr>`);
 
-	rows.unshift(html`
-		<tr>
-			<th>Destinació</th>
-			<th>Hora</th>
-			<th>Via/línia</th>
-		</tr>
-	`);
-
 	const fallback = html`
-		<tr>
-			<th>Destinació</th>
-			<th>Hora</th>
-			<th>Via/línia</th>
-		</tr>
-		<tr>
-			<td>${status}</td>
-		</tr>
-	`;
+		<tr><td></td></tr>`;
 
 	return html`
 		<table>
 			<${Clock} updated=${0} setStale=${val => setStale(val)} />
-			${status == 'ok' ? rows : fallback}
+			<tr>
+				<th>Destinació</th>
+				<th>Hora</th>
+				<th>Línia, via</th>
+			</tr>
+			${data.length ? rows : fallback}
 		</table>`;
 }
 
