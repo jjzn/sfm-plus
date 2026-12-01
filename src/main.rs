@@ -23,6 +23,6 @@ fn info_emt(code: u32) -> Result<Json<Vec<Trip>>, Status> {
 #[launch]
 async fn server() -> _ {
     rocket::build()
-        .mount("/", FileServer::from("static/"))
+        .mount("/", FileServer::new("static/"))
         .mount("/api", routes![info_sfm, info_emt])
 }
