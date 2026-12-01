@@ -1,54 +1,54 @@
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8"/>
-		<meta name="viewport" content="width=device-width, initial-scale=1"/>
-		<link rel="stylesheet" href="style.css"/>
-		<link rel="stylesheet" href="https://rsms.me/inter/inter.css"/>
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <link rel="stylesheet" href="style.css"/>
+        <link rel="stylesheet" href="https://rsms.me/inter/inter.css"/>
 
-		<link rel="icon" href="icon.svg" type="image/svg+xml"/>
-		<link rel="apple-touch-icon" href="icon-180.png"/>
-		<link rel="manifest" href="manifest.json"/>
+        <link rel="icon" href="icon.svg" type="image/svg+xml"/>
+        <link rel="apple-touch-icon" href="icon-180.png"/>
+        <link rel="manifest" href="manifest.json"/>
 
-		<title>SFM++</title>
-	</head>
-	<body>
-		<script type="module">
-			import { h, Component, render } from 'https://esm.sh/preact';
-			import { useState } from 'https://esm.sh/preact/hooks';
-			import htm from 'https://esm.sh/htm';
-			import stops from './stops.js';
-			import Table from './table.js';
+        <title>SFM++</title>
+    </head>
+    <body>
+        <script type="module">
+            import { h, Component, render } from 'https://esm.sh/preact';
+            import { useState } from 'https://esm.sh/preact/hooks';
+            import htm from 'https://esm.sh/htm';
+            import stops from './stops.js';
+            import Table from './table.js';
 
-			const DEFAULT_STOP = 'sfm/1'; // Intermodal station
+            const DEFAULT_STOP = 'sfm/1'; // Intermodal station
 
-			const html = htm.bind(h);
+            const html = htm.bind(h);
 
-			function StopSelector({setter}) {
-				const set = event => {
-					const val = event.target.value;
-					localStorage.setItem('selected-stop-code', val);
-					setter(val);
-				};
+            function StopSelector({setter}) {
+                const set = event => {
+                    const val = event.target.value;
+                    localStorage.setItem('selected-stop-code', val);
+                    setter(val);
+                };
 
-				const initial = localStorage.getItem('selected-stop-code') || DEFAULT_STOP;
-				const rows = stops.map(([k, v]) => html`<option value="${k}" selected=${k == initial}>${v.name}</option>`);
-				return html`
-					<label for="stop-select">Aturada</label>
-					<select id="stop-select" onchange=${set}>${rows}</select>`;
-			}
+                const initial = localStorage.getItem('selected-stop-code') || DEFAULT_STOP;
+                const rows = stops.map(([k, v]) => html`<option value="${k}" selected=${k == initial}>${v.name}</option>`);
+                return html`
+                    <label for="stop-select">Aturada</label>
+                    <select id="stop-select" onchange=${set}>${rows}</select>`;
+            }
 
-			function App() {
-				const [stopCode, setStopCode] = useState(localStorage.getItem('selected-stop-code') || DEFAULT_STOP);
-				const rev_lookup = val => stops.find(([k, v]) => k == val);
+            function App() {
+                const [stopCode, setStopCode] = useState(localStorage.getItem('selected-stop-code') || DEFAULT_STOP);
+                const rev_lookup = val => stops.find(([k, v]) => k == val);
 
-				return html`
-					<${StopSelector} setter=${setStopCode} />
-					<h1>${rev_lookup(stopCode)[1].name}</h1>
-					<${Table} stop=${stopCode} />`;
-			}
+                return html`
+                    <${StopSelector} setter=${setStopCode} />
+                    <h1>${rev_lookup(stopCode)[1].name}</h1>
+                    <${Table} stop=${stopCode} />`;
+            }
 
-			render(html`<${App} />`, document.body);
-		</script>
-	</body>
+            render(html`<${App} />`, document.body);
+        </script>
+    </body>
 </html>
