@@ -14,6 +14,9 @@ rust_socketio = "0.6.0"
 chrono-tz = "0.10.4"
 thiserror = "2.0.18"
 
+# Use vendored openssl so cross compilation works
+openssl = { version = "0.10", features = ["vendored"] }
+
 [dev-dependencies]
 pretty_assertions = "1.4.0"
 rstest = "0.18.2"
