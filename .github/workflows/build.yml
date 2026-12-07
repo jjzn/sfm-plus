@@ -38,3 +38,20 @@ jobs:
         with:
           name: sfm-plus-${{ matrix.target }}
           path: target/${{ matrix.target }}/release/sfm-plus
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/**/*
+          draft: true
